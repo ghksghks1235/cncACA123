@@ -1,7 +1,8 @@
+import {createDeletedRows} from './permanent-delete.mjs?v=20261130-purge1';
 import {createRowOrdering} from './row-order.mjs?v=20261130-order2';
 import {orderedRows} from './row-order-domain.mjs?v=20261130-order1';
 import {createExamSeating} from './exam-seating.mjs?v=20261128-solver1';
-import {createUsageGuide} from './usage-guide.mjs?v=20261130-orderguide1';
+import {createUsageGuide} from './usage-guide.mjs?v=20261130-purge1';
 import {createAttendanceExport} from './attendance-export.mjs?v=20261127-excel2';
 import {sortTeachers} from './ui-order.mjs?v=20261126-order2';
 import {createDailyNotice} from './daily-notice.mjs?v=20261126-notice2';
@@ -58,6 +59,15 @@ else if(name==='reorder_attendance_rows'){
  if(a.p_row_ids.length!==current.length||new Set(a.p_row_ids).size!==current.length||a.p_row_ids.some(id=>!current.includes(id)))throw Error('학생이 중복되거나 누락되었어요.');
  const next=[...a.p_row_ids,...orderedRows(d.rows).filter(r=>r.deleted_at).map(r=>r.id)];next.forEach((id,i)=>d.rows.find(r=>r.id===id).position=i+1);d.rows=orderedRows(d.rows);result=current.length;
 }
+else if(name==='permanently_delete_attendance_row'){
+ const d=demoDocument(a.p_sheet_id),row=d.rows.find(r=>r.id===a.p_row_id);
+ if(!row)result=0;else{
+  if(!row.deleted_at)throw Error('복구된 학생은 영구 삭제할 수 없어요.');
+  if(row.deleted_at!==a.p_deleted_at||row.student_name!==a.p_student_name)throw Error('학생 정보가 변경됐어요. 다시 확인해주세요.');
+  if(d.records.filter(r=>r.row_id===row.id).length!==a.p_record_count)throw Error('출결 건수가 변경됐어요. 다시 확인해주세요.');
+  d.records=d.records.filter(r=>r.row_id!==row.id);d.rows=d.rows.filter(r=>r.id!==row.id);result=1;
+ }
+}
 else if(name==='edit_attendance_row'){Object.assign(demoRow(a.p_row_id).row,{student_name:a.p_student_name,vehicle:a.p_vehicle})}
 else if(name==='set_attendance_row_deleted'){demoRow(a.p_row_id).row.deleted_at=a.p_deleted?new Date().toISOString():null}
 else if(name==='save_attendance'){const {d,row}=demoRow(a.p_row_id);if(!eligible(row,a.p_lesson_date))throw new Error('수강 기간 밖의 칸이에요.');d.records=d.records.filter(r=>!(r.row_id===row.id&&r.lesson_date===a.p_lesson_date));if(a.p_status)d.records.push({id:++demoNext,row_id:row.id,lesson_date:a.p_lesson_date,status:a.p_status,updated_by:a.p_teacher_code})}
@@ -80,7 +90,7 @@ function modal(html){$('#dialogContent').innerHTML=html;if(!$('#dialog').open)$(
 function openAdd(){if(!state.sheet)return;modal(`<h2>학생 추가</h2><p>이 달의 출석부에 새 행을 추가해요.</p><form id="addForm"><label class="field">학생 이름<input id="newName" required maxlength="80" placeholder="이름 입력" autofocus></label><label class="field">차량<input id="newVehicle" maxlength="40" placeholder="예: 27, 도보"></label><div class="actions"><button type="button" class="secondary" data-close>취소</button><button class="primary">추가하고 저장</button></div></form>`);$('#addForm').onsubmit=async e=>{e.preventDefault();const name=$('#newName').value.trim(),vehicle=$('#newVehicle').value.trim();if(!name)return;$('#dialog').close();await mutate(()=>rpc('add_attendance_row',{p_sheet_id:state.sheet.id,p_student_name:name,p_vehicle:vehicle}),'학생을 추가했어요')}}
 function openDelete(id){const row=state.rows.find(r=>r.id===id),count=state.records.filter(r=>r.row_id===id).length;modal(`<h2>학생 행 삭제</h2><p><strong>${esc(row.student_name||'이름 없는 행')}</strong>을 이번 달 출석부에서 숨길까요?</p><p>${count?`출결 ${count}건은 보관되며, 복구하면 함께 돌아와요.`:'나중에 삭제한 행 목록에서 복구할 수 있어요.'}<br>다른 달의 명단과 기록에는 영향이 없어요.</p><div class="actions"><button class="secondary" data-close>취소</button><button class="primary danger" id="confirmDelete">행 삭제</button></div>`);$('#confirmDelete').onclick=()=>{$('#dialog').close();mutate(()=>rpc('set_attendance_row_deleted',{p_row_id:id,p_deleted:true}),'학생 행을 삭제했어요',false,()=>toast('학생 행을 삭제했어요',()=>restoreRow(id)))}}
 function restoreRow(id){return mutate(()=>rpc('set_attendance_row_deleted',{p_row_id:id,p_deleted:false}),'학생 행과 출결을 복구했어요')}
-function openDeleted(){const deleted=state.rows.filter(r=>r.deleted_at);modal(`<h2>삭제한 행</h2><p>이 달에 삭제한 학생 행만 표시해요.</p>${deleted.map(r=>`<div class="deleted-row"><span>${esc(r.student_name||'이름 없음')} <small>· ${esc(r.vehicle||'차량 없음')}</small></span><button class="secondary" data-restore="${r.id}">복구</button></div>`).join('')||'<p>삭제한 행이 없어요.</p>'}<div class="actions"><button class="secondary" data-close>닫기</button></div>`);document.querySelectorAll('[data-restore]').forEach(b=>b.onclick=async()=>{$('#dialog').close();await restoreRow(Number(b.dataset.restore))})}
+function openDeleted(){deletedRows.open()}
 
 async function openDocument(classId,month){
   if(state.demo)return rpc('open_attendance_document',{p_class_id:classId,p_month:month});
@@ -155,6 +165,7 @@ $('#usageGuide').onclick=usageGuide.open;
 const examSeating=createExamSeating({getState:()=>state,all,api,readDocuments:exportMonthDocuments,modal,toast});
 const attendanceExport=createAttendanceExport({getState:()=>state,readDocuments:exportMonthDocuments,readEvents:readClosures,modal,toast,setBusy});
 $('#exportAttendance').onclick=attendanceExport.open;
+const deletedRows=createDeletedRows({getState:()=>state,readSheetData,restoreRow,mutate,rpc,modal,toast});
 const rowOrdering=createRowOrdering({getState:()=>state,mutate,rpc,modal,toast});
 const attendanceTools=createAttendanceTools({getState:()=>state,monthData,modal,toast,mutate,rpc});
 const calendar=createCalendar({getState:()=>state,api,all,monthData,modal,toast,setSave,eventsChanged:async()=>{closureEvents=await readClosures()},changeMonth:month=>{state.month=month;$('#month').value=month}});
@@ -167,6 +178,7 @@ function restoreMenu(){let collapsed=mobileMenuQuery.matches;try{const saved=loc
 restoreMenu();mobileMenuQuery.addEventListener('change',restoreMenu);
 sidebarToggle.onclick=()=>setSidebarCollapsed(!document.body.classList.contains('sidebar-collapsed'));
 init();
+
 
 
 

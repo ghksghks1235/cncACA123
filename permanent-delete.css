@@ -1,0 +1,5 @@
+.deleted-row{gap:10px}.deleted-row>span{min-width:0;overflow-wrap:anywhere}
+.deleted-row-buttons{display:flex;flex:none;gap:6px}
+#dialog .permanent-delete-button{background:#fff2f4;color:#b42e48;border-color:#f0b8c2;box-shadow:none}
+#dialog .permanent-delete-button:hover{background:#ffe5eb;color:#9e233d;border-color:#df91a0}
+@media(max-width:800px){.deleted-row-buttons .secondary{padding:6px 8px;font-size:12px}.deleted-row{gap:6px}}
