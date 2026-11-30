@@ -10,4 +10,6 @@
 #tableWrap .row-drop-before td{box-shadow:inset 0 2px 0 #3158d9}
 #tableWrap .row-drop-after td{box-shadow:inset 0 -2px 0 #3158d9}
 #rowOrderSQL pre{max-height:40vh}
+.attendance-row-dragging,.attendance-row-dragging *{cursor:grabbing!important;user-select:none!important}
+.row-drag-preview{position:fixed;z-index:10000;pointer-events:none;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:7px 13px;border:1px solid #9bb1eb;border-radius:7px;background:#edf3ff;color:#294b99;box-shadow:0 4px 16px #223c7026;font-size:13px;font-weight:650}
 @media(max-width:800px){#tableWrap .row-drag-handle{flex-basis:15px;width:15px;height:30px}#tableWrap .row-name-layout .row-name{font-size:16px}}

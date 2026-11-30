@@ -1,21 +1,27 @@
 import {moveRow,orderedRows} from './row-order-domain.mjs?v=20261130-order1';
 export function createRowOrdering({getState,mutate,rpc,modal,toast}){
- const wrap=document.querySelector('#tableWrap');let drag=null,scrollFrame=null,scrollY=0;
+ const wrap=document.querySelector('#tableWrap');let drag=null,scrollFrame=null,scrollY=0,preview=null;
  function available(){const s=getState();return s.view==='attendance'&&s.ready&&s.sheet&&!s.pending&&!s.loading;}
  function clearMarks(){wrap.querySelectorAll('.row-drop-before,.row-drop-after').forEach(r=>r.classList.remove('row-drop-before','row-drop-after'));}
- function cancel(){clearMarks();wrap.querySelectorAll('.row-being-dragged').forEach(r=>r.classList.remove('row-being-dragged'));if(scrollFrame)cancelAnimationFrame(scrollFrame);scrollFrame=null;scrollY=0;drag=null;}
+ function cancel(){clearMarks();wrap.querySelectorAll('.row-being-dragged').forEach(r=>r.classList.remove('row-being-dragged'));if(scrollFrame)cancelAnimationFrame(scrollFrame);scrollFrame=null;scrollY=0;preview?.remove();preview=null;document.body.classList.remove('attendance-row-dragging');drag=null;}
  function start(source){
   const focused=document.activeElement;if(focused?.matches('.row-name,.row-car'))focused.blur();
   if(!available())return false;
   const s=getState(),ids=orderedRows(s.rows).filter(r=>!r.deleted_at).map(r=>r.id);if(ids.length<2||!ids.includes(source))return false;
   drag={source,sheetId:s.sheet.id,ids,target:source,after:false};wrap.querySelector(`[data-attendance-row="${source}"]`)?.classList.add('row-being-dragged');return true;
  }
- function scroll(){if(!drag){scrollFrame=null;return;}if(scrollY)wrap.scrollTop+=scrollY;scrollFrame=requestAnimationFrame(scroll);}
+ function scroll(){if(!drag){scrollFrame=null;return;}if(scrollY){wrap.scrollTop+=scrollY;aim(drag.x,drag.y);}scrollFrame=requestAnimationFrame(scroll);}
  function aim(clientX,clientY){
-  if(!drag)return;clearMarks();const bounds=wrap.getBoundingClientRect();scrollY=clientY<bounds.top+36?-7:clientY>bounds.bottom-36?7:0;if(!scrollFrame)scrollFrame=requestAnimationFrame(scroll);
-  const row=document.elementFromPoint(clientX,clientY)?.closest('tr[data-attendance-row]');
-  if(!row||!wrap.contains(row)||Number(row.dataset.attendanceRow)===drag.source){drag.target=null;return;}
-  const box=row.getBoundingClientRect();drag.target=Number(row.dataset.attendanceRow);drag.after=clientY>box.top+box.height/2;row.classList.add(drag.after?'row-drop-after':'row-drop-before');
+  if(!drag)return;drag.x=clientX;drag.y=clientY;clearMarks();const bounds=wrap.getBoundingClientRect();
+  if(preview){preview.style.left=Math.max(4,Math.min(innerWidth-150,clientX+12))+'px';preview.style.top=Math.max(4,Math.min(innerHeight-36,clientY-16))+'px';}
+  if(clientX<bounds.left-24||clientX>bounds.right+24||clientY<bounds.top-24||clientY>bounds.bottom+24){drag.target=null;scrollY=0;return;}
+  scrollY=clientY<bounds.top+36?-7:clientY>bounds.bottom-36?7:0;if(!scrollFrame)scrollFrame=requestAnimationFrame(scroll);
+  // Use vertical row centers, not the element under the pointer. Inputs and
+  // sticky cells cannot steal the drop target, and no sideways detour is needed.
+  const rows=[...wrap.querySelectorAll('tr[data-attendance-row]')];let row=null,distance=Infinity;
+  for(const candidate of rows){const box=candidate.getBoundingClientRect(),d=Math.abs(clientY-(box.top+box.height/2));if(d<distance){distance=d;row=candidate;}}
+  if(!row||Number(row.dataset.attendanceRow)===drag.source){drag.target=null;return;}
+  drag.target=Number(row.dataset.attendanceRow);drag.after=drag.ids.indexOf(drag.target)>drag.ids.indexOf(drag.source);row.classList.add(drag.after?'row-drop-after':'row-drop-before');
  }
  async function setup(){
   try{const response=await fetch('attendance-order.sql',{cache:'no-store'});if(!response.ok)throw Error();const sql=await response.text();
@@ -27,6 +33,10 @@ export function createRowOrdering({getState,mutate,rpc,modal,toast}){
  async function save(next,context){
   if(!available()||getState().sheet.id!==context.sheetId||next.every((id,i)=>id===context.ids[i]))return;
   let needsSetup=false;
+  // Show the move immediately while the atomic save runs. On failure mutate()
+  // reloads server rows, restoring the authoritative order.
+  const tbody=wrap.querySelector('tbody'),rows=new Map([...wrap.querySelectorAll('tr[data-attendance-row]')].map(r=>[Number(r.dataset.attendanceRow),r]));
+  if(tbody)next.forEach((id,i)=>{const row=rows.get(id);if(row){tbody.append(row);row.querySelector('.sticky-num').textContent=String(i+1);}});
   const ok=await mutate(async()=>{try{return await rpc('reorder_attendance_rows',{p_sheet_id:context.sheetId,p_row_ids:next,p_expected_ids:context.ids});}
    catch(error){needsSetup=/Could not find.*reorder_attendance_rows|reorder_attendance_rows.*(?:schema cache|does not exist)|PGRST202/i.test(error.message);throw error;}},'학생 순서를 저장했어요',false);
   if(needsSetup){await setup();return;}if(ok){const handle=wrap.querySelector(`[data-row-drag="${context.source}"]`);handle?.focus({preventScroll:true});}
@@ -36,13 +46,17 @@ export function createRowOrdering({getState,mutate,rpc,modal,toast}){
   cancel();const state=getState(),handles=wrap.querySelectorAll('[data-row-drag]');
   handles.forEach(handle=>{
    handle.disabled=state.pending>0||state.loading||state.rows.filter(r=>!r.deleted_at).length<2;
-   handle.ondragstart=event=>{if(!start(Number(handle.dataset.rowDrag))){event.preventDefault();return;}event.dataTransfer.setData('text/plain','cnc-attendance:'+drag.source);event.dataTransfer.effectAllowed='move';};handle.ondragend=cancel;
+   handle.draggable=false;handle.ondragstart=event=>event.preventDefault();handle.ondragend=null;
    handle.onkeydown=event=>{if(!['ArrowUp','ArrowDown'].includes(event.key))return;event.preventDefault();if(!start(Number(handle.dataset.rowDrag)))return;const context=drag,index=context.ids.indexOf(context.source),nextIndex=index+(event.key==='ArrowUp'?-1:1);cancel();if(nextIndex<0||nextIndex>=context.ids.length)return;save(moveRow(context.ids,context.source,context.ids[nextIndex],event.key==='ArrowDown'),context);};
-   handle.onpointerdown=event=>{if(event.pointerType==='mouse'||event.button!==0)return;if(!start(Number(handle.dataset.rowDrag)))return;event.preventDefault();handle.setPointerCapture(event.pointerId);};
-   handle.onpointermove=event=>{if(event.pointerType!=='mouse'&&drag&&handle.hasPointerCapture(event.pointerId)){event.preventDefault();aim(event.clientX,event.clientY);}};
-   handle.onpointerup=event=>{if(event.pointerType==='mouse'||!handle.hasPointerCapture(event.pointerId))return;event.preventDefault();finish();};handle.onpointercancel=()=>cancel();handle.onlostpointercapture=()=>cancel();
+   handle.onpointerdown=event=>{if(event.button!==0||event.isPrimary===false)return;if(!start(Number(handle.dataset.rowDrag)))return;event.preventDefault();handle.focus({preventScroll:true});drag.pointerId=event.pointerId;drag.startX=event.clientX;drag.startY=event.clientY;drag.active=false;handle.setPointerCapture(event.pointerId);};
+   handle.onpointermove=event=>{if(!drag||drag.pointerId!==event.pointerId)return;event.preventDefault();if(!available()){cancel();return;}
+    if(!drag.active){if(Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)<4)return;drag.active=true;document.body.classList.add('attendance-row-dragging');preview=document.createElement('div');preview.className='row-drag-preview';preview.textContent=getState().rows.find(r=>r.id===drag.source)?.student_name||'학생 이동';preview.setAttribute('aria-hidden','true');document.body.append(preview);}
+    aim(event.clientX,event.clientY);
+   };
+   handle.onpointerup=event=>{if(!drag||drag.pointerId!==event.pointerId)return;event.preventDefault();if(drag.active){aim(event.clientX,event.clientY);finish();}else cancel();};handle.onpointercancel=event=>{if(drag?.pointerId===event.pointerId)cancel();};handle.onlostpointercapture=event=>{if(drag?.pointerId===event.pointerId)cancel();};
   });
-  wrap.ondragover=event=>{if(!drag)return;event.preventDefault();event.dataTransfer.dropEffect='move';aim(event.clientX,event.clientY);};wrap.ondrop=event=>{if(!drag)return;event.preventDefault();aim(event.clientX,event.clientY);finish();};
+  wrap.ondragover=null;wrap.ondrop=null;
  }
+ window.addEventListener('blur',cancel);document.addEventListener('keydown',event=>{if(event.key==='Escape'&&drag){event.preventDefault();cancel();}});
  return {bind,isDragging:()=>!!drag,cancel};
 }
