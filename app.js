@@ -12,8 +12,8 @@ import {createAttendanceTools} from './attendance-tools.js?v=20261126-features1'
 import {createCalendar} from './calendar.js?v=20261127-monthnav1';
 import {createProgress} from './progress.js?v=20261126-order2';
 import {STATUSES,statusClass,esc,monthDays,lessonDays,eligible,previousMonth,stats,groupStudentAttendance,withdrawalDate} from './domain.mjs?v=20261126-features1';
-const URL='https://oqqxaywygvyxnxyytovg.supabase.co';
-const KEY='sb_publishable_i2ZlvLPNYHku81zNKlvL9A_Y2-eqhrX';
+const URL='https://chmkxpuwwvuxyzyghmzw.supabase.co';
+const KEY='sb_publishable_xSyxCjBiH3P-fSG8i0Zakw_v0UeaGLT';
 const $=s=>document.querySelector(s);
 const teacherCodes=['SH','NA','K','D','A','S','E'];
 const assignments={SH:['6MS3','6응용','6TS1','4-2진도','1-2진도'],NA:['5MS1','2-1심화','6TS0','5-2진도','삼육심화'],K:['6MS2','3-1진도','5TS1','1-1응용','1-2응용'],D:['6MS1','4-2진도','5TS2','2-1진도','2-2심화'],A:['6영재','1-1진도','6TS3','6-1응용','KJMO'],S:['5MS2','1-1응용','4TS1','6-2응용','1-1다지기'],E:['4MS1','2-1진도','6TS2','1-1진도','1-2진도','1-1다지기']};
