@@ -1,5 +1,5 @@
 import {esc} from './domain.mjs?v=20261126-features1';
-import {dutyFor} from './duties.mjs?v=20261126-features1';
+import {dutyFor} from './duties.mjs?v=20261202-duty1';
 
 export function koreanToday(now=new Date()) {
  return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
