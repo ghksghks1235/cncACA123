@@ -53,9 +53,11 @@ function excel(){
 export function createRosterView({state,api}){
   let category='regular',offset=0,version=0,book=null,draft=null,uploadWeek='',fileVersion=0;
   const deviceKey='cnc-roster-owner-device';
-  const status=t=>{$('.rr-status').textContent=t};
-  function reset(){fileVersion++;book=null;draft=null;$('.rr-manage').hidden=true;$('.rr-preview').replaceChildren();$('.rr-file').value='';$('.rr-sheets').replaceChildren();$('.rr-publish').disabled=true}
+  const dialog=$('.rr-manage');
+  const status=t=>{$(dialog.open?'.rr-feedback':'.rr-status').textContent=t};
+  function reset(){fileVersion++;book=null;draft=null;if(dialog.open)dialog.close();$('.rr-feedback').textContent='';$('.rr-preview').replaceChildren();$('.rr-file').value='';$('.rr-sheets').replaceChildren();$('.rr-publish').disabled=true}
   function controls(){
+    document.querySelector('#rosterView').dataset.category=category;
     $('.rr-admin').hidden=state.teacher!=='SH'||state.demo;
     for(const b of document.querySelectorAll('#rosterView [data-category]'))b.setAttribute('aria-pressed',String(b.dataset.category===category));
     for(const b of document.querySelectorAll('#rosterView [data-offset]'))b.setAttribute('aria-pressed',String(Number(b.dataset.offset)===offset));
@@ -80,15 +82,17 @@ export function createRosterView({state,api}){
     return true;
   }
   function preview(){draft=null;$('.rr-publish').disabled=true;$('.rr-preview').replaceChildren();
-    try{draft=rosterSnapshot(book,book.getWorksheet(Number($('.rr-sheets').value)));draw($('.rr-preview'),draft);$('.rr-publish').disabled=false;status('미리보기를 확인한 뒤 저장해주세요.')}catch(e){status(e.message)}
+    try{draft=rosterSnapshot(book,book.getWorksheet(Number($('.rr-sheets').value)));draw($('.rr-preview'),draft);$('.rr-publish').disabled=!localStorage.getItem(deviceKey);status('미리보기를 확인한 뒤 저장해주세요.')}catch(e){status(e.message)}
   }
   document.querySelectorAll('#rosterView [data-category]').forEach(b=>b.onclick=()=>{category=b.dataset.category;enter()});
   document.querySelectorAll('#rosterView [data-offset]').forEach(b=>b.onclick=()=>{offset=Number(b.dataset.offset);enter()});
   $('.rr-admin').onclick=()=>{
-    if(!$('.rr-manage').hidden){reset();return}
-    if(!localStorage.getItem(deviceKey)){status('명단을 올릴 기기에서 관리 기기 등록 링크를 먼저 열어주세요.');return}
-    uploadWeek=monday(offset);$('.rr-target').textContent=categories[category]+' · '+weekLabel(uploadWeek);$('.rr-manage').hidden=false;
+    reset();uploadWeek=monday(offset);
+    $('.rr-target').textContent=categories[category]+' · '+weekLabel(uploadWeek);
+    $('.rr-access').hidden=Boolean(localStorage.getItem(deviceKey));
+    dialog.showModal();
   };
+  $('.rr-close').onclick=reset;
   $('.rr-file').onchange=async e=>{
     const file=e.target.files[0],seq=++fileVersion;book=null;draft=null;$('.rr-sheets').replaceChildren();$('.rr-preview').replaceChildren();$('.rr-publish').disabled=true;
     if(!file)return;
