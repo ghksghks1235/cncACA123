@@ -669,3 +669,25 @@ button.primary.danger{background:#b34659;color:white}
 #calendarView .calendar-month-arrow{display:inline-flex;align-items:center;justify-content:center;flex:none;width:30px;height:32px;padding:0;border:1px solid #dce4f2;border-radius:6px;background:#fff;color:#526d9c;font-size:17px;line-height:1}
 #calendarView .calendar-month-arrow:hover:not(:disabled){background:#eef3ff}
 @media(max-width:800px){#calendarView .calendar-month-row{gap:8px}#calendarView .calendar-month-navigation{gap:4px;flex:1}#calendarView .calendar-month-navigation label{flex:1}#calendarView .calendar-month-navigation input{width:100%;min-width:0;padding-left:5px;padding-right:5px!important}#calendarView .calendar-month-arrow{width:27px;height:32px}}
+
+/* PC progress columns: reserve readable book/date widths instead of expanding empty cells. */
+@media (min-width: 801px) {
+  #progressView .progress-table {table-layout:fixed;width:100%;min-width:1000px}
+  #progressView .progress-table th:first-child,
+  #progressView .progress-table td:first-child {width:100px;min-width:100px}
+  #progressView .progress-table th:nth-child(2),
+  #progressView .progress-table td:nth-child(2) {width:74px}
+  #progressView .progress-table th:nth-child(3),
+  #progressView .progress-table td:nth-child(3) {width:24%;min-width:0;max-width:none}
+  #progressView .progress-table th:nth-child(4),
+  #progressView .progress-table td:nth-child(4) {width:auto;min-width:0;max-width:none}
+  #progressView .progress-table th:nth-child(5),
+  #progressView .progress-table td:nth-child(5) {width:94px}
+  #progressView .progress-table th:nth-child(6),
+  #progressView .progress-table td:nth-child(6) {width:108px;white-space:nowrap}
+  #progressView .progress-table th:nth-child(7),
+  #progressView .progress-table td:nth-child(7) {width:132px;min-width:132px;white-space:nowrap}
+  #progressView .progress-table th:last-child,
+  #progressView .progress-table td:last-child {width:112px;min-width:112px}
+  #progressView .progress-table .p-timestamp small {display:block;margin:0;line-height:1.2}
+}
