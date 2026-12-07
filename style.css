@@ -691,3 +691,10 @@ button.primary.danger{background:#b34659;color:white}
   #progressView .progress-table td:last-child {width:112px;min-width:112px}
   #progressView .progress-table .p-timestamp small {display:block;margin:0;line-height:1.2}
 }
+
+#tableWrap th.lesson-head{padding:0}
+#tableWrap .lesson-head button{display:block;width:100%;margin:0;padding:3px 0;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;cursor:pointer}
+#tableWrap .lesson-head button::after{content:"";position:absolute;inset:0}
+#tableWrap .lesson-head button[aria-pressed=true]{background:#edf2ff;color:#304cb5;box-shadow:inset 0 -3px #435dd5}
+#tableWrap .lesson-head button:focus-visible{outline:2px solid #435dd5;outline-offset:-2px}
+#tableWrap .lesson-head button:disabled{cursor:default}
