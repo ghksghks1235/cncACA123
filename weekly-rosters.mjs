@@ -72,12 +72,19 @@ export function createRosterView({state,api}){
       draw($('.rr-sheet'),rows[0].snapshot);status(rows[0].snapshot.sheet);
     }catch(e){if(seq===version)status('명단을 불러오지 못했어요. '+e.message)}
   }
+  async function registerDevice(invite){
+    const key=localStorage.getItem(deviceKey)||hex(crypto.getRandomValues(new Uint8Array(32)));
+    await api('rpc/claim_roster_device',{method:'POST',body:{p_invite:invite,p_device:key}});
+    localStorage.setItem(deviceKey,key);
+    $('.rr-access').hidden=true;
+    $('.rr-registration').open=false;
+    $('.rr-code').value='';
+    $('.rr-publish').disabled=!draft;
+  }
   async function claim(){
     const invite=new URLSearchParams(location.hash.slice(1)).get('roster-invite');
     if(!/^[0-9a-f]{64}$/.test(invite||''))return;
-    let key=localStorage.getItem(deviceKey);
-    if(!key){key=hex(crypto.getRandomValues(new Uint8Array(32)));localStorage.setItem(deviceKey,key)}
-    await api('rpc/claim_roster_device',{method:'POST',body:{p_invite:invite,p_device:key}});
+    await registerDevice(invite);
     history.replaceState(null,'',location.pathname+location.search);
     return true;
   }
@@ -90,7 +97,15 @@ export function createRosterView({state,api}){
     reset();uploadWeek=monday(offset);
     $('.rr-target').textContent=categories[category]+' · '+weekLabel(uploadWeek);
     $('.rr-access').hidden=Boolean(localStorage.getItem(deviceKey));
+    $('.rr-registration').open=!localStorage.getItem(deviceKey);
     dialog.showModal();
+  };
+  $('.rr-register').onclick=async()=>{
+    const invite=$('.rr-code').value.trim();
+    if(!/^[a-f0-9]{32,64}$/.test(invite)){status('발급받은 등록 코드를 붙여넣어주세요.');return}
+    $('.rr-register').disabled=true;
+    try{await registerDevice(invite);status(draft?'등록했어요. 선택한 명단을 바로 저장할 수 있어요.':'등록했어요. 엑셀 파일을 선택해주세요.')}
+    catch(e){status(e.message)}finally{$('.rr-register').disabled=false}
   };
   $('.rr-close').onclick=reset;
   $('.rr-file').onchange=async e=>{
@@ -110,7 +125,7 @@ export function createRosterView({state,api}){
     const seq=version;$('.rr-publish').disabled=true;
     try{await api('rpc/save_weekly_class_roster',{method:'POST',body:{p_device:localStorage.getItem(deviceKey),p_category:category,p_week:uploadWeek,p_snapshot:draft}});
       if(seq===version&&state.view==='roster')await enter();
-    }catch(e){if(seq===version){status(e.message);$('.rr-publish').disabled=false}}
+    }catch(e){if(seq===version){status(e.message);if(e.message.includes('권한')){$('.rr-registration').open=true;$('.rr-access').hidden=false;$('.rr-code').focus()}else{$('.rr-publish').disabled=false}}}
   };
   return {enter,claim,leave(){version++;reset()}};
 }

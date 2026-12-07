@@ -9,7 +9,7 @@
 <section id="rosterView" hidden>
 <div class="view-card rr-card"><div class="rr-bar"><div class="segmented" aria-label="반 구분"><button data-category="regular">정규반</button><button data-category="saturday">토특반</button></div><div class="segmented" aria-label="명단 주차"><button data-offset="0">이번 주</button><button data-offset="-7">지난주</button></div><button class="secondary rr-admin" hidden>명단 관리</button></div>
 <div class="rr-meta"><strong class="rr-dates"></strong><span class="rr-status" role="status"></span></div>
-<dialog class="rr-manage" aria-labelledby="rr-manage-title"><div class="rr-dialog-head"><h2 id="rr-manage-title">명단 관리</h2><button class="secondary rr-close" type="button">닫기</button></div><p class="rr-target"></p><p class="rr-access" hidden>표를 미리볼 수 있어요. 저장하려면 이 브라우저에서 관리 기기 등록 링크를 열어주세요.</p><div class="rr-bar"><label>엑셀 파일 <input type="file" class="rr-file" accept=".xlsx"></label><label>표시할 시트 <select class="rr-sheets"></select></label><button class="primary rr-publish" disabled>이 주 명단으로 저장</button></div><p class="rr-feedback" role="status"></p><div class="rr-preview rr-scroll"></div></dialog>
+<dialog class="rr-manage" aria-labelledby="rr-manage-title"><div class="rr-dialog-head"><h2 id="rr-manage-title">명단 관리</h2><button class="secondary rr-close" type="button">닫기</button></div><p class="rr-target"></p><p class="rr-access" hidden>저장하려면 아래에서 이 브라우저를 한 번 등록해주세요.</p><details class="rr-registration"><summary>이 브라우저 등록</summary><label>일회용 등록 코드 <input class="rr-code" type="password" autocomplete="off" spellcheck="false"></label> <button type="button" class="secondary rr-register">등록</button></details><div class="rr-bar"><label>엑셀 파일 <input type="file" class="rr-file" accept=".xlsx"></label><label>표시할 시트 <select class="rr-sheets"></select></label><button class="primary rr-publish" disabled>이 주 명단으로 저장</button></div><p class="rr-feedback" role="status"></p><div class="rr-preview rr-scroll"></div></dialog>
 <div class="rr-sheet rr-scroll"></div></div></section>
 <section id="calendarView" hidden>
 <div class="view-card calendar-controls"><div class="calendar-mode-tabs"><button class="selected" data-calendar-mode="schedule">씨앤씨 일정</button><button data-calendar-mode="월수">월수반</button><button data-calendar-mode="화목">화목반</button><button data-calendar-mode="토특">토요특강</button><button data-calendar-mode="teacher">선생님별 조회</button></div><div class="calendar-month-row"><div class="calendar-month-navigation"><button type="button" id="calendarPrevMonth" class="calendar-month-arrow" aria-label="이전 달" title="이전 달">〈</button><label><span class="sr-only">연월</span><input id="calendarMonth" type="month" value="2026-12" min="2026-12" aria-label="캘린더 연월"></label><button type="button" id="calendarNextMonth" class="calendar-month-arrow" aria-label="다음 달" title="다음 달">〉</button></div><button class="text-btn" id="calendarRefresh">새로 고침</button></div><div id="calendarSelection"></div></div>
@@ -23,7 +23,7 @@
 <footer>씨앤씨 초등부 <span>·</span> 출석부 · 진도표</footer></main></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <dialog id="dialog"><div id="dialogContent"></div></dialog>
-<script type="module" src="app.js?v=20261205-roster2"></script><script type="module" src="pwa.js?v=20261126-features1"></script></body></html>
+<script type="module" src="app.js?v=20261207-register"></script><script type="module" src="pwa.js?v=20261126-features1"></script></body></html>
 
 
 
